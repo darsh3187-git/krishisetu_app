@@ -1,0 +1,11 @@
+{
+  "appId": "com.krishisetu.zerostart",
+  "appName": "KrishiSetu",
+  "webDir": "public",
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://YOUR-APP-NAME.onrender.com",
+    "androidScheme": "https",
+    "cleartext": true
+  }
+}

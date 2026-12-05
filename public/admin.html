@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KrishiSetu | Admin Approval Portal</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/admin.html" class="brand">🛡️ KrishiSetu <small>| Admin Portal</small></a>
+    <nav class="nav-links">
+      <a href="/admin.html" class="active" data-i18n="nav_admin">🛡️ Admin Moderation</a>
+      <a href="/marketplace.html" data-i18n="nav_market">🛒 Marketplace</a>
+      <a href="/logistics.html" data-i18n="nav_logistics">🚚 Logistics</a>
+      <a href="/forecast.html" data-i18n="nav_forecast">📈 Forecast</a>
+    </nav>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <select id="langSwitcher" class="lang-select" title="Language">
+        <option value="en">EN</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+      <a href="/index.html" class="btn btn-danger" style="padding:6px 12px; font-size:12px;" onclick="localStorage.removeItem('krishi_user')">Logout Admin</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <h2>🛡️ Pending Seller Items (Live Camera Verification)</h2>
+    <p style="color:var(--muted); font-size:14px;">Approve items so they appear on the Marketplace.</p>
+    <div id="pendingGrid" class="grid">Loading...</div>
+
+    <!-- Supply-Chain Impact Analytics -->
+    <section style="margin-top:34px;">
+      <h2>📊 Supply-Chain Impact & Platform Overview</h2>
+      <p style="color:var(--muted); font-size:13.5px;">Live platform metrics comparing direct farmer-to-buyer trade against traditional multi-intermediary chains.</p>
+      <div id="impactKpis" class="kpi-grid"></div>
+      <div id="impactComparison" class="two-col"></div>
+    </section>
+  </main>
+
+  <script src="/js/i18n.js"></script>
+  <script>
+    async function loadAdmin() {
+      const res = await fetch("/api/admin/items");
+      const data = await res.json();
+      const grid = document.getElementById("pendingGrid");
+      if (!data.pending || data.pending.length === 0) {
+        grid.innerHTML = `<div class="card" style="grid-column:1/-1; background:#e8f5ec; color:#1b5e36;"><strong>✅ All caught up!</strong> No pending items.</div>`;
+      } else {
+        grid.innerHTML = data.pending.map(i => `
+          <div class="card" style="border:2px solid #f59e0b;">
+            <div>
+              <img src="${i.image_data}" class="item-photo" alt="${i.crop_name}">
+              <span class="badge badge-pending">⏳ PENDING APPROVAL</span>
+              <h3 style="margin:6px 0; color:var(--primary);">${i.crop_name} (${i.quality_grade})</h3>
+              <p style="font-size:12px; color:var(--muted);">📸 ${i.captured_at}</p>
+              <p style="margin:4px 0;"><strong>Seller:</strong> ${i.seller_name} (${i.seller_phone})</p>
+              <p style="margin:4px 0;"><strong>Qty:</strong> ${i.quantity_kg} kg | ₹${i.price_per_kg}/kg</p>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+              <button type="button" class="btn" onclick="mod(${i.id}, 'approved')">✅ Approve</button>
+              <button type="button" class="btn btn-danger" onclick="mod(${i.id}, 'rejected')">✖ Reject</button>
+            </div>
+          </div>
+        `).join("");
+      }
+      loadImpact();
+    }
+
+    async function loadImpact() {
+      const res = await fetch("/api/analytics/impact");
+      const data = await res.json();
+      if (!data.success) return;
+      const s = data.summary;
+      const c = data.comparison;
+
+      document.getElementById("impactKpis").innerHTML = `
+        <div class="kpi-box"><div class="kpi-label">Intermediaries Bypassed</div><div class="kpi-value">${s.intermediaries_bypassed} Layers</div><div class="kpi-sub">Direct Farm-to-Buyer</div></div>
+        <div class="kpi-box"><div class="kpi-label">Direct Farmer Revenue</div><div class="kpi-value">₹${s.farmer_revenue}</div><div class="kpi-sub">${s.total_kg_traded} kg traded across ${s.total_orders} orders</div></div>
+        <div class="kpi-box"><div class="kpi-label">Buyer Savings</div><div class="kpi-value">₹${s.buyer_savings}</div><div class="kpi-sub">Compared to retail prices</div></div>
+        <div class="kpi-box"><div class="kpi-label">Verified Sellers / Fleet</div><div class="kpi-value">${s.verified_sellers} / ${s.registered_vehicles}</div><div class="kpi-sub">${s.approved_items} approved items live</div></div>
+      `;
+
+      document.getElementById("impactComparison").innerHTML = `
+        <div class="card" style="background:#fef2f2; border-color:#fecaca;">
+          <h3 style="margin-top:0; color:#991b1b;">🔴 Traditional Multi-Intermediary Chain</h3>
+          <p style="font-size:13px; color:var(--muted);">Farmer → Local Trader → Wholesaler → Distributor → Retailer → Consumer</p>
+          <p style="margin:6px 0; font-size:13.5px;">Farmer Receives: <strong>₹${c.traditional_farmer}/kg</strong></p>
+          <div class="progress-track"><div class="progress-fill" style="width:25%; background:#dc2626;"></div></div>
+          <p style="margin:8px 0 4px; font-size:13.5px;">Middlemen Margin: <strong>₹${c.traditional_middlemen}/kg</strong> | Consumer Pays: <strong>₹${c.traditional_consumer}/kg</strong></p>
+        </div>
+        <div class="card" style="background:var(--primary-light); border-color:var(--border);">
+          <h3 style="margin-top:0; color:var(--primary-dark);">🟢 KrishiSetu Direct Marketplace</h3>
+          <p style="font-size:13px; color:var(--muted);">Verified Farmer → Shared Logistics & Route Optimization → Direct Buyer</p>
+          <p style="margin:6px 0; font-size:13.5px;">Farmer Receives: <strong>₹${c.direct_farmer}/kg</strong></p>
+          <div class="progress-track"><div class="progress-fill" style="width:80%; background:var(--primary);"></div></div>
+          <p style="margin:8px 0 4px; font-size:13.5px;">Middlemen Commission: <strong>₹0/kg</strong> | Buyer Effective Price: <strong>₹${c.direct_consumer}/kg</strong></p>
+        </div>
+      `;
+    }
+
+    async function mod(id, status) {
+      const res = await fetch("/api/admin/items/moderate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ item_id: id, status })
+      });
+      const data = await res.json();
+      if (data.success) { alert(data.message); loadAdmin(); }
+    }
+    loadAdmin();
+  </script>
+</body>
+</html>

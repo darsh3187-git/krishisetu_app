@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KrishiSetu | Marketplace</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/marketplace.html" class="brand" style="display:flex; align-items:center; gap:8px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.4 19 2c1 2 1.6 3.5 2.4 9.2A7 7 0 0 1 11 20z"></path><path d="M2 21c0-3 1.85-5.36 5-6"></path></svg>
+      KrishiSetu <small>| Marketplace</small>
+    </a>
+    <nav class="nav-links">
+      <a href="/marketplace.html" class="active" data-i18n="nav_market">🛒 Marketplace</a>
+      <a href="/sell.html" data-i18n="nav_sell">📷 Sell an Item (Live Cam)</a>
+      <a href="/chat.html" data-i18n="nav_chat">💬 Chat Platform</a>
+      <a href="/logistics.html" data-i18n="nav_logistics">🚚 Logistics</a>
+      <a href="/forecast.html" data-i18n="nav_forecast">📈 Forecast</a>
+    </nav>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <select id="langSwitcher" class="lang-select" title="Language">
+        <option value="en">EN</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+      <span id="userWelcome" style="font-size:13px; font-weight:700; color:var(--primary);"></span>
+      <a href="/index.html" class="btn btn-danger" style="padding:6px 12px; font-size:12px;" onclick="localStorage.removeItem('krishi_user')">Logout</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <h2 data-i18n="market_heading">🛒 Available Approved Farm Produce</h2>
+    <p style="color:var(--muted); font-size:13.5px;">All items below have been verified via live camera capture and approved by Admin.</p>
+
+    <!-- Search, Category & Quick-Sale Filter -->
+    <div class="filter-row">
+      <input type="text" id="searchInput" placeholder="Search crop, seller, or location..." oninput="renderItems()">
+      <select id="categoryFilter" onchange="renderItems()">
+        <option value="all">All Categories</option>
+        <option value="Vegetables">Vegetables</option>
+        <option value="Fruits">Fruits</option>
+        <option value="Grains & Millets">Grains & Millets</option>
+        <option value="Spices">Spices</option>
+      </select>
+      <label style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--primary-dark); cursor:pointer;">
+        <input type="checkbox" id="urgentOnly" onchange="renderItems()"> ⚡ Quick-Sale Only
+      </label>
+    </div>
+
+    <div id="itemsGrid" class="grid">Loading approved items...</div>
+
+    <!-- My Orders & Delivery Status Tracking -->
+    <section style="margin-top:32px;">
+      <h2 data-i18n="orders_heading">📦 My Orders & Delivery Tracking</h2>
+      <p style="color:var(--muted); font-size:13.5px;">Direct consumer and bulk orders update live farm stock automatically.</p>
+      <div id="myOrdersGrid" class="grid">Loading your orders...</div>
+    </section>
+  </main>
+
+  <!-- Direct / Bulk Order Modal -->
+  <div id="orderModal" class="modal-overlay">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; color:var(--primary);">🛒 Place Direct / Bulk Order</h3>
+        <button type="button" class="btn btn-outline" style="padding:4px 10px;" onclick="closeOrderModal()">✕</button>
+      </div>
+      <div id="orderItemSummary" class="fair-hint"></div>
+      <form id="orderForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Order Quantity (kg)</label>
+            <input type="number" id="ordQty" min="1" step="1" required oninput="updateOrderEstimate()">
+          </div>
+          <div class="form-group">
+            <label>Buyer Type</label>
+            <select id="ordBuyerType">
+              <option value="consumer">Consumer (Household)</option>
+              <option value="bulk">Bulk Buyer (Hotel / Restaurant / Shop)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Delivery Drop Location</label>
+          <input type="text" id="ordDropLocation" placeholder="e.g. Indiranagar, Bengaluru" required>
+        </div>
+        <div id="orderCostPreview" style="background:#f4faf6; border:1px solid var(--border); border-radius:8px; padding:10px; font-size:13px; margin-bottom:14px;"></div>
+        <button type="submit" class="btn" style="width:100%; padding:11px;">✅ Confirm Direct Order</button>
+      </form>
+    </div>
+  </div>
+
+  <nav class="mobile-bottom-nav">
+    <a href="/marketplace.html" class="active"><span>🛒</span>Market</a>
+    <a href="/sell.html"><span>📷</span>Sell</a>
+    <a href="/chat.html"><span>💬</span>Chat</a>
+    <a href="/logistics.html"><span>🚚</span>Logistics</a>
+    <a href="/forecast.html"><span>📈</span>Forecast</a>
+  </nav>
+
+  <script src="/js/i18n.js"></script>
+  <script>
+    const user = JSON.parse(localStorage.getItem("krishi_user")) || { id: 3, name: "Buyer", location: "Bengaluru" };
+    document.getElementById("userWelcome").textContent = `👤 ${user.name}`;
+    let approvedItems = [];
+    let selectedItem = null;
+
+    function esc(s) {
+      return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    async function load() {
+      const res = await fetch("/api/items/approved");
+      const data = await res.json();
+      approvedItems = data.items || [];
+      renderItems();
+      loadMyOrders();
+    }
+
+    function renderItems() {
+      const grid = document.getElementById("itemsGrid");
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const cat = document.getElementById("categoryFilter").value;
+      const urgentOnly = document.getElementById("urgentOnly").checked;
+
+      const filtered = approvedItems.filter(i => {
+        const matchText = !q || i.crop_name.toLowerCase().includes(q) || (i.location || "").toLowerCase().includes(q) || (i.seller_name || "").toLowerCase().includes(q);
+        const matchCat = cat === "all" || (i.category || "").toLowerCase() === cat.toLowerCase();
+        const matchUrgent = !urgentOnly || i.is_urgent;
+        return matchText && matchCat && matchUrgent;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="card"><p>No approved items match your filter yet.</p></div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(i => `
+        <article class="card">
+          <div>
+            <img src="${i.image_data}" class="item-photo" alt="${esc(i.crop_name)}">
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+              <span class="badge badge-approved">✓ Admin Approved</span>
+              ${i.is_urgent ? `<span class="badge badge-urgent">⚡ Quick Sale (${i.days_remaining}d left)</span>` : `<span class="badge badge-info">Fresh (${i.days_remaining}d shelf)</span>`}
+            </div>
+            <h3 style="margin:6px 0; color:var(--primary);">${esc(i.crop_name)}</h3>
+            <p style="font-size:13px; color:var(--muted);">${esc(i.description)}</p>
+            <p style="margin:3px 0; font-size:13.5px;"><strong>Seller:</strong> ${esc(i.seller_name)} ${i.farm_name ? `(${esc(i.farm_name)})` : ""}</p>
+            <p style="margin:3px 0; font-size:13.5px;"><strong>Qty:</strong> ${i.quantity_kg} kg | 📍 ${esc(i.location)}</p>
+            <p style="margin:3px 0; font-size:12px; color:var(--muted);">🗓 Harvested: ${esc(i.harvest_date)}</p>
+            <div style="margin:10px 0; display:flex; align-items:baseline; gap:8px;">
+              <span class="price-tag">₹${i.price_per_kg} / kg</span>
+              <span style="font-size:12.5px; color:var(--muted); text-decoration:line-through;">Retail ₹${i.traditional_retail_price}/kg</span>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" class="btn" onclick="openOrderModal(${i.id})">🛒 Order Now</button>
+            <button type="button" class="btn btn-outline" onclick="chat(${i.seller_id}, '${esc(i.seller_name).replace(/'/g, "")}', ${i.id}, '${esc(i.crop_name).replace(/'/g, "")}')">💬 Chat</button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function openOrderModal(itemId) {
+      selectedItem = approvedItems.find(i => Number(i.id) === Number(itemId));
+      if (!selectedItem) return;
+      document.getElementById("orderItemSummary").innerHTML =
+        `<strong>${esc(selectedItem.crop_name)}</strong> from <strong>${esc(selectedItem.seller_name)}</strong> (${esc(selectedItem.location)})<br>Available Stock: <strong>${selectedItem.quantity_kg} kg</strong> | Price: <strong>₹${selectedItem.price_per_kg}/kg</strong>`;
+      const qtyInput = document.getElementById("ordQty");
+      qtyInput.max = selectedItem.quantity_kg;
+      qtyInput.value = Math.min(25, selectedItem.quantity_kg);
+      document.getElementById("ordDropLocation").value = user.location || "Indiranagar";
+      updateOrderEstimate();
+      document.getElementById("orderModal").classList.add("open");
+    }
+
+    function closeOrderModal() {
+      document.getElementById("orderModal").classList.remove("open");
+      selectedItem = null;
+    }
+
+    function updateOrderEstimate() {
+      if (!selectedItem) return;
+      const qty = parseFloat(document.getElementById("ordQty").value) || 0;
+      const subtotal = qty * Number(selectedItem.price_per_kg);
+      const estDelivery = Math.round(90 + qty * 0.4);
+      const retailTotal = qty * Number(selectedItem.traditional_retail_price || selectedItem.price_per_kg * 2);
+      const savings = Math.max(0, Math.round(retailTotal - (subtotal + estDelivery)));
+      if (qty >= 50) document.getElementById("ordBuyerType").value = "bulk";
+      document.getElementById("orderCostPreview").innerHTML = `
+        Produce Cost: <strong>₹${subtotal.toFixed(0)}</strong> + Est. Transport: <strong>₹${estDelivery}</strong><br>
+        Estimated Savings vs. Traditional Retail: <strong style="color:var(--primary);">₹${savings}</strong>
+      `;
+    }
+
+    document.getElementById("orderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!selectedItem) return;
+      const payload = {
+        buyer_id: user.id,
+        buyer_name: user.name,
+        buyer_type: document.getElementById("ordBuyerType").value,
+        item_id: selectedItem.id,
+        quantity_kg: document.getElementById("ordQty").value,
+        drop_location: document.getElementById("ordDropLocation").value
+      };
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!data.success) return alert(data.message);
+      alert("✅ " + data.message);
+      closeOrderModal();
+      load();
+    });
+
+    async function loadMyOrders() {
+      const res = await fetch(`/api/orders?buyer_id=${user.id}`);
+      const data = await res.json();
+      const box = document.getElementById("myOrdersGrid");
+      const orders = data.orders || [];
+      if (orders.length === 0) {
+        box.innerHTML = `<div class="card"><p style="color:var(--muted); margin:0;">You haven't placed any direct orders yet. Click <strong>🛒 Order Now</strong> on any approved crop above.</p></div>`;
+        return;
+      }
+      box.innerHTML = orders.map(o => `
+        <div class="card">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="color:var(--primary);">Order #${o.id} • ${esc(o.crop_name)}</strong>
+              <span class="badge ${o.status === 'delivered' ? 'badge-approved' : 'badge-pending'}">${o.status.replace('_',' ').toUpperCase()}</span>
+            </div>
+            <p style="font-size:13px; margin:6px 0;">Qty: <strong>${o.quantity_kg} kg</strong> (${o.buyer_type.toUpperCase()}) @ ₹${o.unit_price}/kg</p>
+            <p style="font-size:12.5px; color:var(--muted); margin:3px 0;">📍 ${esc(o.pickup_location)} → ${esc(o.drop_location)}</p>
+            <p style="font-size:13px; margin:4px 0;">Total: <strong>₹${o.total_amount}</strong> (Delivery ₹${o.delivery_fee}) ${o.shared_discount_applied ? '<span class="badge badge-approved">Shared -35%</span>' : ''}</p>
+            <p style="font-size:12.5px; color:var(--primary); font-weight:700; margin:2px 0;">Saved ₹${o.buyer_savings} vs. traditional retail</p>
+            ${o.vehicle_label ? `<p style="font-size:12px; color:var(--muted); margin:4px 0 0;">🚛 ${esc(o.vehicle_label)}</p>` : ''}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function chat(id, name, itemId, crop) {
+      localStorage.setItem("active_chat_partner", JSON.stringify({ partner_id: id, partner_name: name, item_id: itemId, item_name: crop }));
+      window.location.href = "/chat.html";
+    }
+    load();
+  </script>
+</body>
+</html>

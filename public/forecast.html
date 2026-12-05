@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KrishiSetu | Crop Demand Forecast</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/marketplace.html" class="brand" style="display:flex; align-items:center; gap:8px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.4 19 2c1 2 1.6 3.5 2.4 9.2A7 7 0 0 1 11 20z"></path><path d="M2 21c0-3 1.85-5.36 5-6"></path></svg>
+      KrishiSetu <small>| Demand Forecast</small>
+    </a>
+    <nav class="nav-links">
+      <a href="/marketplace.html" data-i18n="nav_market">🛒 Marketplace</a>
+      <a href="/sell.html" data-i18n="nav_sell">📷 Sell an Item (Live Cam)</a>
+      <a href="/chat.html" data-i18n="nav_chat">💬 Chat Platform</a>
+      <a href="/logistics.html" data-i18n="nav_logistics">🚚 Logistics</a>
+      <a href="/forecast.html" class="active" data-i18n="nav_forecast">📈 Forecast</a>
+    </nav>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <select id="langSwitcher" class="lang-select" title="Language">
+        <option value="en">EN</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+      <a href="/index.html" class="btn btn-danger" style="padding:6px 12px; font-size:12px;" onclick="localStorage.removeItem('krishi_user')">Logout</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+      <div>
+        <h2 style="margin-bottom:4px;" data-i18n="forecast_heading">📈 Crop Demand Forecasting</h2>
+        <p style="color:var(--muted); font-size:13.5px; margin-top:0;">Seasonal trend forecasting to help farmers plan harvest timing and fair selling prices.</p>
+      </div>
+      <div class="filter-row" style="margin:0;">
+        <select id="fcCrop" onchange="loadForecast()">
+          <option value="Tomato">Tomato</option>
+          <option value="Onion">Onion</option>
+          <option value="Potato">Potato</option>
+          <option value="Banana">Banana</option>
+          <option value="Ragi">Ragi</option>
+          <option value="Paddy">Paddy</option>
+          <option value="Carrot">Carrot</option>
+          <option value="Chilli">Chilli</option>
+        </select>
+        <select id="fcDays" onchange="loadForecast()">
+          <option value="7">Next 7 Days</option>
+          <option value="14">Next 14 Days</option>
+        </select>
+        <button type="button" class="btn" onclick="loadForecast()">Run Forecast</button>
+      </div>
+    </div>
+
+    <div id="fcKpis" class="kpi-grid"></div>
+
+    <section class="card" style="margin-top:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="fcTitle" style="margin:0; color:var(--primary);">Demand Trend Projection</h3>
+        <span id="fcErrBadge" class="badge badge-info">--</span>
+      </div>
+      <canvas id="fcCanvas" width="940" height="300" class="forecast-canvas"></canvas>
+      <div id="fcAdvice" class="fair-hint" style="margin-top:12px; margin-bottom:0;"></div>
+    </section>
+
+    <section class="card" style="margin-top:16px;">
+      <h3 style="margin-top:0; color:var(--primary);">Daily Forecast Breakdown</h3>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Horizon</th>
+              <th>Date</th>
+              <th>Predicted Demand (kg)</th>
+              <th>90% Confidence Band</th>
+              <th>Projected Fair Price</th>
+            </tr>
+          </thead>
+          <tbody id="fcTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <nav class="mobile-bottom-nav">
+    <a href="/marketplace.html"><span>🛒</span>Market</a>
+    <a href="/sell.html"><span>📷</span>Sell</a>
+    <a href="/chat.html"><span>💬</span>Chat</a>
+    <a href="/logistics.html"><span>🚚</span>Logistics</a>
+    <a href="/forecast.html" class="active"><span>📈</span>Forecast</a>
+  </nav>
+
+  <script src="/js/i18n.js"></script>
+  <script>
+    async function loadForecast() {
+      const crop = document.getElementById("fcCrop").value;
+      const days = document.getElementById("fcDays").value;
+      const res = await fetch(`/api/ai/forecast?crop=${encodeURIComponent(crop)}&days=${encodeURIComponent(days)}`);
+      const data = await res.json();
+      if (!data.success) return;
+
+      document.getElementById("fcTitle").textContent = `${data.crop} — 14-Day History & ${data.horizon_days}-Day Forecast`;
+      document.getElementById("fcErrBadge").textContent = `MAPE ${data.metrics.mape_pct}% | MAE ±${data.metrics.mae_kg} kg`;
+      document.getElementById("fcAdvice").innerHTML = `<strong>🤖 Harvest & Pricing Advice:</strong> ${data.advice}`;
+
+      document.getElementById("fcKpis").innerHTML = `
+        <div class="kpi-box"><div class="kpi-label">Peak Demand</div><div class="kpi-value">${data.peak_day.predicted_kg} kg</div><div class="kpi-sub">Expected on ${data.peak_day.date}</div></div>
+        <div class="kpi-box"><div class="kpi-label">Projected Fair Price</div><div class="kpi-value">₹${data.peak_day.expected_price}/kg</div><div class="kpi-sub">Traditional Farmer: ₹${data.fair_price.traditionalFarmer}/kg</div></div>
+        <div class="kpi-box"><div class="kpi-label">Backtest MAPE</div><div class="kpi-value">${data.metrics.mape_pct}%</div><div class="kpi-sub">Forecast accuracy metric</div></div>
+        <div class="kpi-box"><div class="kpi-label">Confidence Interval</div><div class="kpi-value">${data.metrics.confidence}</div><div class="kpi-sub">MAE ±${data.metrics.mae_kg} kg</div></div>
+      `;
+
+      document.getElementById("fcTableBody").innerHTML = data.forecast.map(f => `
+        <tr>
+          <td><strong>${f.day}</strong></td>
+          <td>${f.date}</td>
+          <td><strong>${f.predicted_kg} kg</strong></td>
+          <td>${f.lower_90} – ${f.upper_90} kg</td>
+          <td><span class="badge badge-approved">₹${f.expected_price}/kg</span></td>
+        </tr>
+      `).join("");
+
+      drawChart(data);
+    }
+
+    function drawChart(data) {
+      const canvas = document.getElementById("fcCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const padL = 60, padR = 20, padT = 26, padB = 38;
+      const hist = data.history, fc = data.forecast;
+      const total = hist.length + fc.length;
+      const vals = [...hist.map(h => h.demand_kg), ...fc.map(f => f.upper_90), ...fc.map(f => f.lower_90)];
+      const minV = Math.max(0, Math.min(...vals) * 0.85), maxV = Math.max(...vals) * 1.08;
+      const xPos = i => padL + (i / Math.max(1, total - 1)) * (W - padL - padR);
+      const yPos = v => H - padB - ((v - minV) / Math.max(1, maxV - minV)) * (H - padT - padB);
+
+      ctx.strokeStyle = "#d8e6dc"; ctx.fillStyle = "#5a6e61"; ctx.font = "12px Segoe UI, sans-serif";
+      for (let g = 0; g <= 4; g++) {
+        const v = minV + ((maxV - minV) * g) / 4, y = yPos(v);
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillText(`${Math.round(v)} kg`, 6, y + 4);
+      }
+
+      const sIdx = hist.length - 1;
+      ctx.beginPath();
+      ctx.moveTo(xPos(sIdx), yPos(hist[sIdx].demand_kg));
+      fc.forEach((f, i) => ctx.lineTo(xPos(hist.length + i), yPos(f.upper_90)));
+      for (let i = fc.length - 1; i >= 0; i--) ctx.lineTo(xPos(hist.length + i), yPos(fc[i].lower_90));
+      ctx.closePath();
+      ctx.fillStyle = "rgba(27, 94, 54, 0.14)";
+      ctx.fill();
+
+      ctx.beginPath();
+      hist.forEach((h, i) => i === 0 ? ctx.moveTo(xPos(i), yPos(h.demand_kg)) : ctx.lineTo(xPos(i), yPos(h.demand_kg)));
+      ctx.strokeStyle = "#5a6e61"; ctx.lineWidth = 3; ctx.stroke();
+
+      ctx.beginPath(); ctx.setLineDash([7, 5]);
+      ctx.moveTo(xPos(sIdx), yPos(hist[sIdx].demand_kg));
+      fc.forEach((f, i) => ctx.lineTo(xPos(hist.length + i), yPos(f.predicted_kg)));
+      ctx.strokeStyle = "#1b5e36"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.setLineDash([]);
+
+      fc.forEach((f, i) => {
+        ctx.beginPath(); ctx.arc(xPos(hist.length + i), yPos(f.predicted_kg), 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#e67e22"; ctx.fill();
+      });
+
+      const labels = [...hist.map(h => h.date), ...fc.map(f => f.date)];
+      labels.forEach((l, i) => {
+        if (i % 2 === 0 || i === labels.length - 1) {
+          ctx.fillStyle = "#5a6e61"; ctx.font = "11px Segoe UI, sans-serif";
+          ctx.fillText(l, xPos(i) - 16, H - 12);
+        }
+      });
+
+      ctx.fillStyle = "#5a6e61"; ctx.fillRect(padL, 6, 14, 4);
+      ctx.fillStyle = "#1c2921"; ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.fillText("14-Day History", padL + 20, 12);
+      ctx.fillStyle = "#1b5e36"; ctx.fillRect(padL + 135, 6, 14, 4);
+      ctx.fillStyle = "#1c2921";
+      ctx.fillText("AI Forecast & 90% Confidence Band", padL + 155, 12);
+    }
+
+    loadForecast();
+  </script>
+</body>
+</html>

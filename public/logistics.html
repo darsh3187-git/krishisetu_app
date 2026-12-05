@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KrishiSetu | Logistics & Route Optimization</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="/marketplace.html" class="brand" style="display:flex; align-items:center; gap:8px;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary);"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.4 19 2c1 2 1.6 3.5 2.4 9.2A7 7 0 0 1 11 20z"></path><path d="M2 21c0-3 1.85-5.36 5-6"></path></svg>
+      KrishiSetu <small>| Logistics</small>
+    </a>
+    <nav class="nav-links">
+      <a href="/marketplace.html" data-i18n="nav_market">🛒 Marketplace</a>
+      <a href="/sell.html" data-i18n="nav_sell">📷 Sell an Item (Live Cam)</a>
+      <a href="/chat.html" data-i18n="nav_chat">💬 Chat Platform</a>
+      <a href="/logistics.html" class="active" data-i18n="nav_logistics">🚚 Logistics</a>
+      <a href="/forecast.html" data-i18n="nav_forecast">📈 Forecast</a>
+    </nav>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <select id="langSwitcher" class="lang-select" title="Language">
+        <option value="en">EN</option>
+        <option value="kn">ಕನ್ನಡ</option>
+        <option value="hi">हिन्दी</option>
+      </select>
+      <a href="/index.html" class="btn btn-danger" style="padding:6px 12px; font-size:12px;" onclick="localStorage.removeItem('krishi_user')">Logout</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+      <div>
+        <h2 style="margin-bottom:4px;" data-i18n="logistics_heading">🚚 Logistics Support & Route Optimization</h2>
+        <p style="color:var(--muted); font-size:13.5px; margin-top:0;">Register transport vehicles, group nearby orders for 35% shared delivery savings, and optimize multi-stop routes.</p>
+      </div>
+      <button type="button" class="btn" onclick="loadRouteOptimization()">🧭 Recalculate Optimal Route</button>
+    </div>
+
+    <div class="two-col">
+      <!-- Left Column: Shared Delivery Grouping + Route Optimizer -->
+      <div style="display:flex; flex-direction:column; gap:18px;">
+        <section class="card">
+          <h3 style="margin-top:0; color:var(--primary);">📦 Shared Delivery Order Grouping</h3>
+          <p style="font-size:13px; color:var(--muted); margin-top:0;">Orders from the same pickup zone can share a single vehicle to reduce transport fees by 35%.</p>
+          <div id="groupsList" style="display:flex; flex-direction:column; gap:10px;">Loading...</div>
+        </section>
+
+        <section class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0; color:var(--primary);">🗺 Multi-Stop Route Optimization</h3>
+            <span id="routeBadge" class="badge badge-approved">--</span>
+          </div>
+          <div id="routeKpis" class="kpi-grid"></div>
+          <div class="route-svg-wrap">
+            <svg id="routeSvg" viewBox="0 0 600 300"></svg>
+          </div>
+          <p id="routeSeqText" style="font-size:12.5px; color:var(--muted); margin:10px 0 0;"></p>
+        </section>
+      </div>
+
+      <!-- Right Column: Transporter Fleet + Delivery Status Tracker -->
+      <div style="display:flex; flex-direction:column; gap:18px;">
+        <section class="card">
+          <h3 style="margin-top:0; color:var(--primary);">🚛 Registered Transporter Vehicles</h3>
+          <div id="fleetList" style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px;">Loading...</div>
+          <hr style="border:none; border-top:1px solid var(--border); margin:12px 0;">
+          <h4 style="margin:0 0 10px; color:var(--primary-dark);">+ Register Transporter Vehicle</h4>
+          <form id="vehicleForm">
+            <div class="form-row">
+              <div class="form-group"><label>Driver Name</label><input type="text" id="vDriver" placeholder="e.g. Kiran Kumar" required></div>
+              <div class="form-group"><label>Vehicle Type</label><input type="text" id="vType" placeholder="e.g. Tata Ace" required></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Plate Number</label><input type="text" id="vPlate" placeholder="KA-50-AA-1234" required></div>
+              <div class="form-group"><label>Capacity (kg)</label><input type="number" id="vCap" value="750" min="100" required></div>
+            </div>
+            <div class="form-group"><label>Base Location</label><input type="text" id="vBase" placeholder="e.g. Yelahanka" required></div>
+            <button type="submit" class="btn btn-accent" style="width:100%;">🚛 Register Vehicle</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h3 style="margin-top:0; color:var(--primary);">📍 Active Deliveries & Status Control</h3>
+          <div id="activeDeliveries" style="display:flex; flex-direction:column; gap:10px;">Loading...</div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <nav class="mobile-bottom-nav">
+    <a href="/marketplace.html"><span>🛒</span>Market</a>
+    <a href="/sell.html"><span>📷</span>Sell</a>
+    <a href="/chat.html"><span>💬</span>Chat</a>
+    <a href="/logistics.html" class="active"><span>🚚</span>Logistics</a>
+    <a href="/forecast.html"><span>📈</span>Forecast</a>
+  </nav>
+
+  <script src="/js/i18n.js"></script>
+  <script>
+    async function loadAll() {
+      await Promise.all([loadVehicles(), loadGroups(), loadOrders(), loadRouteOptimization()]);
+    }
+
+    async function loadVehicles() {
+      const res = await fetch("/api/logistics/vehicles");
+      const data = await res.json();
+      const list = data.vehicles || [];
+      const box = document.getElementById("fleetList");
+      if (list.length === 0) {
+        box.innerHTML = `<p style="font-size:13px; color:var(--muted); margin:0;">No vehicles registered yet. Add a vehicle below to start assigning deliveries.</p>`;
+        return;
+      }
+      box.innerHTML = list.map(v => {
+        const pct = Math.min(100, Math.round((Number(v.current_load_kg) / Number(v.capacity_kg)) * 100));
+        return `
+          <div style="border:1px solid var(--border); border-radius:10px; padding:10px; background:#fafdfb;">
+            <div style="display:flex; justify-content:space-between;">
+              <strong>${v.vehicle_type} (${v.plate_number})</strong>
+              <span class="badge badge-info">${pct}% Loaded</span>
+            </div>
+            <div style="font-size:12.5px; color:var(--muted); margin-top:3px;">Driver: ${v.driver_name} | Base: ${v.base_location} | ${v.current_load_kg}/${v.capacity_kg} kg</div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+          </div>`;
+      }).join("");
+    }
+
+    async function loadGroups() {
+      const res = await fetch("/api/logistics/groups");
+      const data = await res.json();
+      const groups = data.groups || [];
+      const box = document.getElementById("groupsList");
+      if (groups.length === 0) {
+        box.innerHTML = `<p style="font-size:13px; color:var(--muted); margin:0;">No unassigned orders waiting for pickup.</p>`;
+        return;
+      }
+      box.innerHTML = groups.map(g => `
+        <div style="border:1px solid var(--border); border-radius:10px; padding:12px; background:var(--primary-light);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>${g.group_id} • Pickup: ${g.pickup_zone}</strong>
+            <span class="badge badge-approved">${g.orders_count} Order(s) • ${g.total_weight_kg} kg</span>
+          </div>
+          <div style="font-size:12.5px; color:var(--primary-dark); margin:6px 0;">
+            Drops: <strong>${g.drop_stops.join(" → ")}</strong><br>
+            Transport Cost: ₹${g.individual_cost} → <strong>₹${g.shared_cost}</strong> ${g.savings_rs > 0 ? `(Save ₹${g.savings_rs} / -${g.savings_pct}%)` : ""}<br>
+            Vehicle: ${g.recommended_vehicle_label}
+          </div>
+          ${g.recommended_vehicle_id ? `<button type="button" class="btn" style="padding:7px 12px; font-size:12.5px;" onclick='assignGroup(${JSON.stringify(g.order_ids)}, ${g.recommended_vehicle_id}, ${g.orders_count > 1})'>✅ Assign ${g.orders_count > 1 ? "Shared Batch (-35%)" : "Vehicle"}</button>` : ""}
+        </div>
+      `).join("");
+    }
+
+    async function assignGroup(orderIds, vehicleId, shared) {
+      const res = await fetch("/api/logistics/assign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order_ids: orderIds, vehicle_id: vehicleId, apply_shared_discount: shared })
+      });
+      const data = await res.json();
+      if (!data.success) return alert(data.message);
+      alert("✅ " + data.message);
+      loadAll();
+    }
+
+    async function loadOrders() {
+      const res = await fetch("/api/orders");
+      const data = await res.json();
+      const orders = data.orders || [];
+      const box = document.getElementById("activeDeliveries");
+      if (orders.length === 0) {
+        box.innerHTML = `<p style="font-size:13px; color:var(--muted); margin:0;">No orders placed yet. Place an order in Marketplace to track delivery stages.</p>`;
+        return;
+      }
+      box.innerHTML = orders.map(o => {
+        const next = o.status === "placed" ? "confirmed" : o.status === "confirmed" ? "assigned" : o.status === "assigned" ? "in_transit" : o.status === "in_transit" ? "delivered" : null;
+        return `
+          <div style="border:1px solid var(--border); border-radius:10px; padding:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong>#${o.id} ${o.crop_name} (${o.quantity_kg} kg)</strong>
+              <span class="badge ${o.status === 'delivered' ? 'badge-approved' : 'badge-pending'}">${o.status.replace("_"," ").toUpperCase()}</span>
+            </div>
+            <div style="font-size:12.5px; color:var(--muted); margin:4px 0;">${o.pickup_location} → ${o.drop_location} | Fee: ₹${o.delivery_fee}</div>
+            ${next ? `<button type="button" class="btn btn-outline" style="padding:5px 10px; font-size:12px;" onclick="updateOrderStatus(${o.id}, '${next}')">Advance → ${next.replace("_"," ").toUpperCase()}</button>` : `<span style="font-size:12px; font-weight:700; color:var(--primary);">✓ Delivered</span>`}
+          </div>`;
+      }).join("");
+    }
+
+    async function updateOrderStatus(id, status) {
+      const res = await fetch(`/api/orders/${id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status })
+      });
+      const data = await res.json();
+      if (data.success) loadAll();
+    }
+
+    async function loadRouteOptimization() {
+      const res = await fetch("/api/ai/optimize-route", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
+      const data = await res.json();
+      if (!data.success) return;
+      const c = data.comparison;
+      document.getElementById("routeBadge").textContent = `-${c.savings_pct}% Distance | Save ₹${c.cost_saved}`;
+      document.getElementById("routeKpis").innerHTML = `
+        <div class="kpi-box"><div class="kpi-label">Distance Saved</div><div class="kpi-value">${c.km_saved} km</div><div class="kpi-sub">${c.unoptimized_km} → ${c.optimized_km} km</div></div>
+        <div class="kpi-box"><div class="kpi-label">Time Saved</div><div class="kpi-value">${c.time_saved_mins} min</div><div class="kpi-sub">${c.unoptimized_mins} → ${c.optimized_mins} min</div></div>
+        <div class="kpi-box"><div class="kpi-label">Cost Saved</div><div class="kpi-value">₹${c.cost_saved}</div><div class="kpi-sub">₹${c.unoptimized_cost} → ₹${c.optimized_cost}</div></div>
+      `;
+
+      const seq = data.optimized_sequence;
+      const lats = seq.map(p => p.lat), lngs = seq.map(p => p.lng);
+      const minLat = Math.min(...lats) - 0.05, maxLat = Math.max(...lats) + 0.05;
+      const minLng = Math.min(...lngs) - 0.05, maxLng = Math.max(...lngs) + 0.05;
+      const pts = seq.map(p => ({
+        ...p,
+        x: Math.round(60 + ((p.lng - minLng) / Math.max(0.01, maxLng - minLng)) * 480),
+        y: Math.round(250 - ((p.lat - minLat) / Math.max(0.01, maxLat - minLat)) * 200)
+      }));
+      const origin = pts[0];
+      const unopt = pts.slice(1).map(p => `<line x1="${origin.x}" y1="${origin.y}" x2="${p.x}" y2="${p.y}" stroke="#f87171" stroke-width="2" stroke-dasharray="6,6" opacity="0.6"/>`).join("");
+      const poly = pts.map(p => `${p.x},${p.y}`).join(" ");
+      const nodes = pts.map((p, i) => `
+        <circle cx="${p.x}" cy="${p.y}" r="${i === 0 ? 11 : 9}" fill="${i === 0 ? '#e67e22' : '#4ade80'}" stroke="#fff" stroke-width="2"/>
+        <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" fill="#124024" font-size="10" font-weight="bold">${i === 0 ? 'F' : i}</text>
+        <text x="${p.x}" y="${p.y - 14}" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">${p.name}</text>
+      `).join("");
+
+      document.getElementById("routeSvg").innerHTML = `
+        <rect width="600" height="300" fill="#124024"/>
+        ${unopt}
+        <polyline points="${poly}" fill="none" stroke="#4ade80" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+        ${nodes}
+        <rect x="12" y="268" width="576" height="22" rx="6" fill="rgba(0,0,0,0.4)"/>
+        <text x="24" y="283" fill="#e8f5ec" font-size="11">🟢 Solid Green: AI Optimized Multi-Stop Route  |  🔴 Dashed Red: Separate Direct Trips</text>
+      `;
+      document.getElementById("routeSeqText").innerHTML = `<strong>Route Order:</strong> ${seq.map(s => s.name).join(" → ")} → Return | <em>${data.algorithm}</em>`;
+    }
+
+    document.getElementById("vehicleForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/api/logistics/vehicles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          driver_name: document.getElementById("vDriver").value,
+          vehicle_type: document.getElementById("vType").value,
+          plate_number: document.getElementById("vPlate").value,
+          capacity_kg: document.getElementById("vCap").value,
+          base_location: document.getElementById("vBase").value
+        })
+      });
+      const data = await res.json();
+      if (!data.success) return alert(data.message);
+      alert("✅ " + data.message);
+      document.getElementById("vehicleForm").reset();
+      document.getElementById("vCap").value = 750;
+      loadAll();
+    });
+
+    loadAll();
+  </script>
+</body>
+</html>

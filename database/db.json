@@ -1,0 +1,69 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "name": "System Admin",
+      "phone": "admin",
+      "password": "daRshaN",
+      "location": "Bengaluru Head Office",
+      "is_admin": true,
+      "is_seller_registered": false,
+      "farm_name": null,
+      "aadhaar_number": null,
+      "username": "admin",
+      "upi_id": null
+    },
+    {
+      "id": 2,
+      "name": "darshan pawar",
+      "phone": "6363480560",
+      "password": "12345678",
+      "location": "hosahalli",
+      "is_admin": false,
+      "is_seller_registered": true,
+      "farm_name": "pawar farms",
+      "aadhaar_number": "[Aadhaar Redacted]",
+      "username": "darshanp_r0t119",
+      "upi_id": "darshan@sbi"
+    },
+    {
+      "id": 3,
+      "name": "likhi",
+      "phone": "60360390672",
+      "password": "123456789",
+      "location": "banglore",
+      "is_admin": false,
+      "is_seller_registered": false,
+      "farm_name": null,
+      "aadhaar_number": null,
+      "username": null,
+      "upi_id": null
+    }
+  ],
+  "otps": [],
+  "items": [],
+  "orders": [],
+  "vehicles": [],
+  "messages": [
+    {
+      "id": 1,
+      "sender_id": 1,
+      "sender_name": "System Admin",
+      "receiver_id": 2,
+      "receiver_name": "Ramesh Gowda",
+      "item_name": "Crop Inquiry",
+      "text": "hi",
+      "timestamp": "2026-11-09T04:37:43.358Z"
+    },
+    {
+      "id": 2,
+      "sender_id": 3,
+      "sender_name": "likhi",
+      "receiver_id": 2,
+      "receiver_name": "darshan pawar",
+      "item_name": "Crop Inquiry",
+      "text": "hi can u give the ragi for 40",
+      "timestamp": "2026-11-09T04:42:55.522Z"
+    }
+  ]
+}
