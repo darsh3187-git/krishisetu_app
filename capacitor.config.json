@@ -4,7 +4,7 @@
   "webDir": "public",
   "bundledWebRuntime": false,
   "server": {
-    "url": "https://YOUR-APP-NAME.onrender.com",
+    "url": "https://krishisetu-app-7fly.onrender.com/",
     "androidScheme": "https",
     "cleartext": true
   }
